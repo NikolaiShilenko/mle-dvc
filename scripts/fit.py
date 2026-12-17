@@ -3,9 +3,8 @@ import os
 import joblib
 import pandas as pd
 import yaml
-from catboost import CatBoostClassifier
-from category_encoders import CatBoostEncoder
 from sklearn.compose import ColumnTransformer
+from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
@@ -16,35 +15,23 @@ def fit_model():
 
     data = pd.read_csv("data/initial_data.csv")
 
-    cat_features = data.select_dtypes(include="object")
-    potential_binary_features = cat_features.nunique() == 2
-    binary_cat_features = cat_features[
-        potential_binary_features[potential_binary_features].index
-    ]
-    other_cat_features = cat_features[
-        potential_binary_features[~potential_binary_features].index
-    ]
-    num_features = data.select_dtypes(["float"])
+    cat_cols = data.select_dtypes(include="object").columns.tolist()
+    num_cols = data.select_dtypes(["float"]).columns.tolist()
 
     preprocessor = ColumnTransformer(
         [
             (
-                "binary",
-                OneHotEncoder(drop=params["one_hot_drop"], sparse_output=False),
-                binary_cat_features.columns.tolist(),
-            ),
-            (
                 "cat",
-                CatBoostEncoder(return_df=False),
-                other_cat_features.columns.tolist(),
+                OneHotEncoder(drop=params["one_hot_drop"], sparse_output=False),
+                cat_cols,
             ),
-            ("num", StandardScaler(), num_features.columns.tolist()),
+            ("num", StandardScaler(), num_cols),
         ],
         remainder="drop",
         verbose_feature_names_out=False,
     )
 
-    model = CatBoostClassifier(auto_class_weights=params["auto_class_weights"])
+    model = LogisticRegression(C=params["C"], penalty=params["penalty"], max_iter=1000)
 
     pipeline = Pipeline(
         [
