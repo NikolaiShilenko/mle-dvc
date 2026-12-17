@@ -1,0 +1,80 @@
+schema: '2.0'
+stages:
+  get_data:
+    cmd: python scripts/data.py
+    deps:
+    - path: scripts/data.py
+      hash: md5
+      md5: 052c7485315355d44a3e66b680429d50
+      size: 1164
+    params:
+      params.yaml:
+        index_col: customer_id
+    outs:
+    - path: data/initial_data.csv
+      hash: md5
+      md5: 39816ac9a35057bf5eda1f68770a9c9b
+      size: 822095
+      cloud:
+        my_storage:
+          etag: 39816ac9a35057bf5eda1f68770a9c9b
+          version_id: 000662DA33445007
+  fit_model:
+    cmd: python scripts/fit.py
+    deps:
+    - path: data/initial_data.csv
+      hash: md5
+      md5: 39816ac9a35057bf5eda1f68770a9c9b
+      size: 822095
+    - path: scripts/fit.py
+      hash: md5
+      md5: 2c1841db27bc7b7dc69bcd08fa3b21b3
+      size: 1828
+    params:
+      params.yaml:
+        auto_class_weights: Balanced
+        index_col: customer_id
+        one_hot_drop: if_binary
+        target_col: target
+    outs:
+    - path: models/fitted_model.pkl
+      hash: md5
+      md5: bce98b882de243d3d028a3d0a00b6f52
+      size: 1078983
+      cloud:
+        my_storage:
+          etag: bce98b882de243d3d028a3d0a00b6f52
+          version_id: 000662DA3345D532
+  evaluate_model:
+    cmd: python scripts/evaluate.py
+    deps:
+    - path: data/initial_data.csv
+      hash: md5
+      md5: 39816ac9a35057bf5eda1f68770a9c9b
+      size: 822095
+    - path: models/fitted_model.pkl
+      hash: md5
+      md5: bce98b882de243d3d028a3d0a00b6f52
+      size: 1078983
+    - path: scripts/evaluate.py
+      hash: md5
+      md5: 4bfe7807547a3144236a82af5cc6a502
+      size: 969
+    params:
+      params.yaml:
+        index_col: customer_id
+        metrics:
+        - f1
+        - roc_auc
+        n_jobs: -1
+        n_splits: 5
+        target_col: target
+    outs:
+    - path: cv_results/cv_res.json
+      hash: md5
+      md5: 533db94879dc2285aac3bd7f3868fb72
+      size: 78
+      cloud:
+        my_storage:
+          etag: 533db94879dc2285aac3bd7f3868fb72
+          version_id: 000662DA33453A28
